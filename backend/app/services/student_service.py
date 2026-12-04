@@ -181,8 +181,17 @@ def resolve_or_create_student_account(
     conn = get_db_connection()
     try:
         with conn.cursor() as cur:
-            # 0. Check if an existing STUDENT record already has this exact email registered
-            cur.execute("SELECT roll_number, user_id FROM STUDENT WHERE LOWER(email) = %s LIMIT 1", (clean_email,))
+            # 0. Check if an existing STUDENT record is already linked to a USER_ACCOUNT with this email
+            cur.execute(
+                """
+                SELECT s.roll_number, s.user_id
+                FROM STUDENT s
+                JOIN USER_ACCOUNT u ON s.user_id = u.user_id
+                WHERE LOWER(u.email) = %s
+                LIMIT 1
+                """,
+                (clean_email,),
+            )
             stud_by_email = cur.fetchone()
             if stud_by_email and stud_by_email.get("roll_number"):
                 derived_roll = stud_by_email["roll_number"]
